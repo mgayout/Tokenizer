@@ -1,57 +1,320 @@
-# Sample Hardhat 3 Project (`mocha` and `ethers`)
+# Tokenizer
 
-This project showcases a Hardhat 3 project using `mocha` for tests and the `ethers` library for Ethereum interactions.
+## Description
 
-To learn more about Hardhat 3, please visit the [Getting Started guide](https://hardhat.org/docs/getting-started#getting-started-with-hardhat-3). To share your feedback, join our [Hardhat 3](https://hardhat.org/hardhat3-telegram-group) Telegram group or [open an issue](https://github.com/NomicFoundation/hardhat/issues/new) in our GitHub issue tracker.
+Tokenizer is a blockchain project developed as part of the
+42 School curriculum.
 
-## Project Overview
+The objective is to create, deploy, and manage a custom
+cryptocurrency token on a public blockchain test network.
 
-This example project includes:
+This project implements an ERC-20 token named **42Token**
+using Solidity and the Ethereum blockchain.
 
-- A simple Hardhat configuration file.
-- Foundry-compatible Solidity unit tests.
-- TypeScript integration tests using `mocha` and ethers.js
-- Examples demonstrating how to connect to different types of networks, including locally simulating OP mainnet.
+The token is deployed on the Ethereum Sepolia testnet.
 
-## Usage
+## Token Information
 
-### Running Tests
+| Property | Value |
+|----------|-------|
+| Name | 42Token |
+| Symbol | 42TK |
+| Standard | ERC-20 |
+| Blockchain | Ethereum |
+| Network | Sepolia Testnet |
+| Decimals | 18 |
+| Initial Supply | 1,000,000 |
+| Solidity Version | 0.8.39 |
 
-To run all the tests in the project, execute the following command:
+## Smart Contract
 
-```shell
+The smart contract is deployed on Ethereum Sepolia.
+
+**Contract Address:**
+
+`0xaAf95692687f6390255f517330B528d477f95D77`
+
+**Deployer Address:**
+
+`0x9A6BEb9d58F96F5779bc1B3d3Eb9A4420701844D`
+
+**Block Explorer:**
+
+[View Token42 on Etherscan](https://sepolia.etherscan.io/address/0xaAf95692687f6390255f517330B528d477f95D77)
+
+The contract source code has been verified on Etherscan.
+
+## Technologies
+
+The project uses:
+
+- Solidity
+- Ethereum
+- ERC-20
+- OpenZeppelin Contracts
+- Hardhat 3
+- TypeScript
+- Ethers.js
+- Mocha
+- Chai
+- Node.js
+
+## Project Structure
+
+```text
+Tokenizer/
+│
+├── code/
+│   └── Token42.sol
+│
+├── deployment/
+│   ├── deploy.ts
+│   ├── transfer.ts
+│   └── check-balance.ts
+│
+├── documentation/
+│   └── deployment.md
+│
+├── test/
+│   └── Token42.test.ts
+│
+├── .env.example
+├── .gitignore
+├── Makefile
+├── hardhat.config.ts
+├── package.json
+├── package-lock.json
+├── tsconfig.json
+└── README.md
+```
+
+## Installation
+
+### Prerequisites
+
+The following tools are required:
+
+- Node.js
+- npm
+- Git
+
+### Clone the repository
+
+```bash
+git clone <repository-url>
+cd Tokenizer
+```
+
+Replace `<repository-url>` with the actual repository URL.
+
+### Install dependencies
+
+```bash
+npm ci
+```
+
+## Environment Configuration
+
+Copy the example environment file:
+
+```bash
+cp .env.example .env
+```
+
+Configure the following variables:
+
+```env
+SEPOLIA_RPC_URL=
+SEPOLIA_PRIVATE_KEY=
+ETHERSCAN_API_KEY=
+```
+
+### SEPOLIA_RPC_URL
+
+Ethereum Sepolia RPC endpoint.
+
+An endpoint can be obtained from:
+
+https://dashboard.alchemy.com/
+
+### SEPOLIA_PRIVATE_KEY
+
+Private key of a dedicated Ethereum test account.
+
+The account must have sufficient Sepolia ETH to pay
+transaction fees.
+
+Test ETH can be obtained from a Sepolia faucet.
+
+### ETHERSCAN_API_KEY
+
+API key used for smart contract verification.
+
+An API key can be obtained from:
+
+https://etherscan.io/myapikey
+
+**Never commit private keys or API credentials.**
+
+## Compilation
+
+Compile the smart contracts:
+
+```bash
+npx hardhat compile
+```
+
+## Testing
+
+Run the unit tests:
+
+```bash
 npx hardhat test
 ```
 
-You can also selectively run the Solidity or `mocha` tests:
+The tests verify:
 
-```shell
-npx hardhat test solidity
-npx hardhat test mocha
+1. Token name and symbol.
+2. Initial token supply.
+3. Token transfers between Ethereum accounts.
+
+Expected result:
+
+```text
+Token42
+  ✔ Doit avoir le bon nom et symbole
+  ✔ Doit créer 1 million de tokens
+  ✔ Doit transférer 100 tokens
+
+3 passing
 ```
 
-### Make a deployment to Sepolia
+## Local Deployment
 
-This project includes an example Ignition module to deploy the contract. You can deploy this module to a locally simulated chain or to Sepolia.
+Start a local Ethereum blockchain:
 
-To run the deployment to a local chain:
-
-```shell
-npx hardhat ignition deploy ignition/modules/Counter.ts
+```bash
+npx hardhat node
 ```
 
-To run the deployment to Sepolia, you need an account with funds to send the transaction. The provided Hardhat configuration includes a Configuration Variable called `SEPOLIA_PRIVATE_KEY`, which you can use to set the private key of the account you want to use.
+Keep this terminal running.
 
-You can set the `SEPOLIA_PRIVATE_KEY` variable using the `hardhat-keystore` plugin or by setting it as an environment variable.
+Open another terminal and deploy the contract:
 
-To set the `SEPOLIA_PRIVATE_KEY` config variable using `hardhat-keystore`:
-
-```shell
-npx hardhat keystore set SEPOLIA_PRIVATE_KEY
+```bash
+npx hardhat run deployment/deploy.ts --network localhost
 ```
 
-After setting the variable, you can run the deployment with the Sepolia network:
+The deployment script displays:
 
-```shell
-npx hardhat ignition deploy --network sepolia ignition/modules/Counter.ts
+- Deployer address
+- Smart contract address
+- Token name
+- Token symbol
+- Initial token balance
+
+## Token Transfers
+
+The project includes a script to transfer tokens
+between Ethereum accounts.
+
+Before running it, ensure that the contract address
+in `deployment/transfer.ts` matches the locally
+deployed contract.
+
+Run:
+
+```bash
+npx hardhat run deployment/transfer.ts --network localhost
 ```
+
+The script transfers 100 tokens from the deployer
+to another account.
+
+## Sepolia Deployment
+
+Ensure that:
+
+- The Sepolia RPC endpoint is configured.
+- The deployment account has Sepolia ETH.
+- The private key is configured securely.
+
+Deploy the contract:
+
+```bash
+npx hardhat run deployment/deploy.ts --network sepolia
+```
+
+This operation creates a new contract on Sepolia
+and consumes test ETH.
+
+## Contract Verification
+
+Verify the deployed contract using:
+
+```bash
+npx hardhat verify --network sepolia 0xaAf95692687f6390255f517330B528d477f95D77
+```
+
+The existing Token42 deployment has already been
+verified successfully.
+
+## ERC-20 Features
+
+The token implements the ERC-20 standard through
+OpenZeppelin.
+
+Available functionality includes:
+
+### balanceOf
+
+Returns the token balance of an Ethereum address.
+
+### transfer
+
+Transfers tokens to another Ethereum address.
+
+### approve
+
+Authorizes another account to spend tokens.
+
+### transferFrom
+
+Transfers tokens using an existing allowance.
+
+### totalSupply
+
+Returns the total number of tokens in circulation.
+
+## Security
+
+The project follows these practices:
+
+- Uses OpenZeppelin's ERC-20 implementation.
+- Keeps private keys outside the source code.
+- Excludes `.env` from Git.
+- Includes automated tests.
+- Uses a public Ethereum test network.
+- Verifies the deployed contract source code.
+
+The project is intended for educational purposes.
+
+## Documentation
+
+Additional deployment information is available in:
+
+`documentation/deployment.md`
+
+## Resources
+
+- https://ethereum.org/
+- https://docs.soliditylang.org/
+- https://hardhat.org/
+- https://docs.openzeppelin.com/contracts/
+- https://sepolia.etherscan.io/
+
+## Author
+
+Maxime Gayout
+
+42 School
