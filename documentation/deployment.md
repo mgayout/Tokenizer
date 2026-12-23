@@ -1,77 +1,67 @@
-# Deployment Guide
+# Deployment and Interaction Guide
 
-## Goal
+This guide covers **how to run the project**. For obtaining and setting variables, see [Environment configuration](env.md). For contract behavior, see [Multisig design](multisig.md).
 
-Deploy an ERC-20 token and a multisignature wallet on a local Ethereum network or the Sepolia testnet using **the evaluator's own accounts and addresses**. This document intentionally contains no historical wallet addresses, contract addresses, token balances, transaction hashes or personal identifiers.
+## Local network
 
-## Local deployment
+After installing dependencies and running tests as shown in the [README](../README.md), open two terminals.
 
-```bash
-npm ci
-npx hardhat compile
-npx hardhat test
-```
-
-In one terminal:
+Terminal 1:
 
 ```bash
 npx hardhat node
 ```
 
-In another:
+Terminal 2:
 
 ```bash
 npx hardhat run deployment/deploy-multisig.ts --network localhost
 ```
 
-The local multisig script deploys a fresh token, deploys a wallet with test owners, and funds it. Record the **new addresses printed by your run**. Before using `deployment/transfer-multisig.ts`, update its configuration to reference these addresses. A local node restart resets its state.
+Record the token and multisig addresses printed by the script. Update the local interaction script to use these addresses, then run:
 
-## Sepolia prerequisites
+```bash
+npx hardhat run deployment/transfer-multisig.ts --network localhost
+```
 
-- A dedicated Ethereum test account holding enough Sepolia ETH for transaction fees.
-- A Sepolia RPC endpoint with chain ID `11155111`.
-- Three distinct owner addresses and a chosen confirmation threshold.
-- An optional Etherscan API key if source verification is desired.
+A local node restart resets its state. Do not assume addresses from a previous run still refer to deployed contracts.
 
-Copy `.env.example` to `.env` and fill in your own values. Never publish `.env` or any private key. Check that `SEPOLIA_RPC_URL` does not point to Ethereum mainnet (chain ID `1`).
+## Sepolia deployment
 
-## Public testnet deployment
+**Prerequisite:** configure the evaluator's own RPC URL, funded testnet deployer and owners as described in [Environment configuration](env.md). Verify that the RPC chain ID is `11155111`.
 
-1. Deploy a fresh ERC-20 token:
+1. Deploy a fresh token:
 
    ```bash
    npx hardhat run deployment/deploy.ts --network sepolia
    ```
 
-2. Save the returned token address in `SEPOLIA_TOKEN_ADDRESS` (or the equivalent script configuration).
-3. Set `MULTISIG_OWNER_1`, `_2`, `_3` to your own distinct public owner addresses and configure `MULTISIG_REQUIRED_CONFIRMATIONS`.
-4. Ensure `deployment/deploy-multisig-sepolia.ts` reads these values instead of fixed sample addresses.
-5. Deploy the wallet:
+2. Save the returned token address as `SEPOLIA_TOKEN_ADDRESS`.
+3. Check that `deployment/deploy-multisig-sepolia.ts` uses the newly deployed token address, the evaluator's owners and desired threshold, not fixed demonstration values.
+4. Deploy the wallet:
 
    ```bash
    npx hardhat run deployment/deploy-multisig-sepolia.ts --network sepolia
    ```
 
-6. Save the returned address as `SEPOLIA_MULTISIG_ADDRESS`.
+5. Save the returned wallet address as `SEPOLIA_MULTISIG_ADDRESS`.
 
-These steps submit transactions and consume Sepolia ETH. Do not repeat deployments unnecessarily.
+Each deployment submits a new transaction and consumes test ETH.
 
-## Funding and multisig execution
+## Funding and transfer
 
-After verifying your addresses, fund the wallet with your own token using `deployment/fund-multisig-sepolia.ts`. The proposal script creates a new proposal and the first owner confirms it. Another owner confirms separately with their own wallet. Only then can an authorized owner execute it.
+The scripts below are provided for a testnet demonstration:
 
-**Check before every write:** token address, multisig address, recipient, token amount, proposal ID, current confirmation count and execution state. Existing demonstration scripts may contain fixed addresses or proposal IDs and must be made configurable before general reuse.
+```bash
+npx hardhat run deployment/fund-multisig-sepolia.ts --network sepolia
+npx hardhat run deployment/propose-multisig-sepolia.ts --network sepolia
+npx hardhat run deployment/execute-multisig-sepolia.ts --network sepolia
+```
 
-## Source verification
+**Do not execute these commands blindly.** First confirm that each script reads the current user's addresses, intended amount and **actual proposal ID**. Funding transfers tokens again every time it is run. A separate owner must confirm the proposal using their own account before execution. For the approval workflow, see [Multisig design](multisig.md).
 
-To verify a contract, submit its exact original source and compilation settings. For the multisig, the constructor requires:
+## Contract source verification
 
-1. Token contract address
-2. Array of owner addresses
-3. Required confirmation count
+Verification requires the exact sources, compiler settings and constructor arguments of the current deployment. For the multisig, those arguments are the token address, the owner array and the approval threshold. Hardhat 3 accepts a matching constructor-arguments module via `--constructor-args-path`.
 
-For Hardhat 3, a constructor-arguments module can be supplied with `--constructor-args-path`. Generate one for **your own deployment**; do not use another user's historical constructor values.
-
-## Security
-
-Only use testnet accounts and test ETH. Never use publicly known local Hardhat private keys on Sepolia. Keep `.env` ignored by Git. Verification of source code does not constitute a security audit.
+Do not reuse a constructor-arguments file from someone else's deployment. Verification is optional for local tests and does not constitute a security audit.

@@ -1,45 +1,40 @@
-# Multisignature Wallet
+# Multisignature Wallet Design
 
-## Overview
+## Purpose
 
-`MultiSigWallet.sol` is an educational ERC-20 wallet requiring approval from a configurable number of distinct owners. No particular person's account, token deployment, address or transaction is required to understand or test it.
+`MultiSigWallet.sol` controls outgoing transfers of the ERC-20 tokens **held by the wallet**, using a threshold of confirmations from distinct owners. It does not restrict unrelated token holders. The example configuration is 2 approvals out of 3 owners.
 
-## Operation
+## Lifecycle
 
-1. Deploy the wallet with a token address, a unique list of owners and a valid approval threshold.
-2. Fund the wallet using an ERC-20 transfer to the wallet's contract address.
-3. An owner calls `submitTransaction(to, amount)` to create a proposal. Submission does **not** automatically count as a confirmation.
-4. Owners separately call `confirmTransaction(id)`; each can confirm once.
-5. An owner calls `executeTransaction(id)` after the required approvals have been recorded.
-6. Until execution, an owner can call `revokeConfirmation(id)` to remove their approval.
+1. Deploy the wallet with a token contract address, a unique owner list and a valid approval threshold.
+2. Deposit ERC-20 tokens into the wallet.
+3. An owner calls `submitTransaction(to, amount)`. Submission **does not** count as a confirmation.
+4. Owners call `confirmTransaction(id)` separately; each owner can confirm once.
+5. An authorized owner calls `executeTransaction(id)` after the threshold is met.
+6. Before execution, owners can remove their own approvals with `revokeConfirmation(id)`.
 
-A 2-of-3 setup is an example, not a requirement tied to any particular account. Token amounts are expressed in the token's smallest units (for an 18-decimal token, multiply by `10^18`).
+Token amounts use the smallest ERC-20 units. For a token with 18 decimals, one whole token corresponds to `10^18` units.
 
 ## Read functions
 
-- `getOwners()`: authorized owner list
-- `getBalance()`: ERC-20 balance held by the wallet
-- `getTransactionCount()`: proposal count
-- `transactions(id)`: recipient, amount, executed flag and confirmation count
-- `isConfirmed(id, owner)`: whether an owner has confirmed
+| Function | Purpose |
+| --- | --- |
+| `getOwners()` | List authorized owners |
+| `getBalance()` | Return the wallet's token balance |
+| `getTransactionCount()` | Count proposals |
+| `transactions(id)` | Read recipient, amount, execution state and confirmation count |
+| `isConfirmed(id, owner)` | Check an owner's approval |
 
-## Testing
+## Tests
 
-```bash
-npm ci
-npx hardhat compile
-npx hardhat test
-```
+Run `npx hardhat test` as shown in the [README](../README.md). The recorded suite includes 11 multisig tests covering initialization, funding, insufficient approvals, successful transfer, duplicate approvals, unauthorized callers, repeated execution, revocation, duplicate owners, insufficient funds and revocation after execution. The token has 3 additional tests.
 
-The recorded suite contains 11 multisig tests and 3 token tests. It covers initialization, funding, insufficient approvals, successful transfer, duplicate approvals, unauthorized callers, repeated execution, revocation, duplicate owners, insufficient funds and revocation after execution.
+## Security and limitations
 
-For a persistent local demonstration, start `npx hardhat node` and run `deployment/deploy-multisig.ts` on `localhost`, followed by `deployment/transfer-multisig.ts` after setting the newly deployed local addresses.
+- Uses OpenZeppelin `SafeERC20` for token interactions.
+- Marks a proposal executed before calling the token; a failed transfer reverts the state change.
+- Owners and approval threshold are fixed at deployment in this implementation.
+- Owners send separate on-chain confirmations; this is not an off-chain signature aggregation protocol.
+- Educational and testnet-oriented, **not audited** for production custody.
 
-## Security boundaries
-
-- Only tokens deposited in the wallet are controlled by its approval rules.
-- Owner list and approval threshold cannot be changed after deployment in this implementation.
-- Uses OpenZeppelin `SafeERC20` for token transfers and marks a proposal executed before the external token call.
-- A reverted token transfer also reverts the execution-state update.
-- This implementation is educational, not audited and not intended for production asset custody.
-- Each user must supply their own testnet accounts and deployment addresses; never publish private keys.
+For account setup and deployment commands, use [Environment configuration](env.md) and [Deployment guide](deployment.md).
