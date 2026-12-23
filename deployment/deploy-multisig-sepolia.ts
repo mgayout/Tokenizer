@@ -1,3 +1,4 @@
+import { sepoliaConfig } from "./config.js";
 import hre from "hardhat";
 
 async function main() {
@@ -5,8 +6,7 @@ async function main() {
   const { ethers } = await hre.network.create();
 
   // Token42 already deployed on Sepolia
-  const tokenAddress =
-    "0xaAf95692687f6390255f517330B528d477f95D77";
+  const tokenAddress = sepoliaConfig.tokenAddress;
 
   // Multisig owners
   const owner1 = process.env.MULTISIG_OWNER_1;

@@ -1,3 +1,4 @@
+import { sepoliaConfig } from "./config.js";
 import hre from "hardhat";
 
 async function main() {
@@ -8,8 +9,7 @@ async function main() {
   const [owner, receiver] = await ethers.getSigners();
 
   // Adresse du contrat déployé
-  const tokenAddress =
-    "0x5FbDB2315678afecb367f032d93F642f64180aa3";
+  const tokenAddress = sepoliaConfig.tokenAddress;
 
   // Connexion au contrat existant
   const token = await ethers.getContractAt(

@@ -1,13 +1,11 @@
+import { sepoliaConfig } from "./config.js";
 import hre from "hardhat";
 
 async function main() {
   const { ethers } = await hre.network.create();
 
-  const tokenAddress =
-    "0xaAf95692687f6390255f517330B528d477f95D77";
-
-  const walletAddress =
-    "0xC283b91B76391CCa938D12e11ff8d2432e836D6F";
+  const tokenAddress = sepoliaConfig.tokenAddress;
+  const walletAddress = sepoliaConfig.walletAddress;
 
   const [owner] = await ethers.getSigners();
 
