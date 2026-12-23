@@ -9,7 +9,7 @@ async function main() {
   const receiverAddress =
     "0x7c8653A2af3f18219D73EE353e69b57AD07Cd1b5";
 
-  const [alice] = await ethers.getSigners();
+  const [acc1] = await ethers.getSigners();
 
   const wallet = await ethers.getContractAt(
     "MultiSigWallet",
@@ -21,11 +21,11 @@ async function main() {
   // Récupérer l'identifiant de la prochaine proposition
   const transactionId = await wallet.getTransactionCount();
 
-  console.log("Alice :", alice.address);
+  console.log("acc1 :", acc1.address);
   console.log("Destinataire :", receiverAddress);
   console.log("Montant : 100 42TK");
 
-  // Alice propose le transfert
+  // acc1 propose le transfert
   const tx = await wallet.submitTransaction(
     receiverAddress,
     amount
@@ -36,14 +36,14 @@ async function main() {
   console.log("Proposition créée :", transactionId.toString());
   console.log("Transaction hash :", tx.hash);
 
-  // Alice confirme
+  // acc1 confirme
   const confirmTx = await wallet.confirmTransaction(
     transactionId
   );
 
   await confirmTx.wait();
 
-  console.log("Confirmation Alice :", confirmTx.hash);
+  console.log("Confirmation acc1 :", confirmTx.hash);
 
   // Vérifier le nombre de confirmations
   const transaction = await wallet.transactions(transactionId);

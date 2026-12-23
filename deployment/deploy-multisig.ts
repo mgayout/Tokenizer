@@ -3,7 +3,7 @@ import hre from "hardhat";
 async function main() {
   const { ethers } = await hre.network.create();
 
-  const [alice, bob, charlie] = await ethers.getSigners();
+  const [acc1, acc2, acc3] = await ethers.getSigners();
 
   // Deploy Token42
   const token = await ethers.deployContract("Token42");
@@ -16,7 +16,7 @@ async function main() {
     "MultiSigWallet",
     [
       await token.getAddress(),
-      [alice.address, bob.address, charlie.address],
+      [acc1.address, acc2.address, acc3.address],
       2
     ]
   );

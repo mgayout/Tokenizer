@@ -14,7 +14,7 @@ async function main() {
 
   const transactionId = 0;
 
-  const [alice] = await ethers.getSigners();
+  const [acc1] = await ethers.getSigners();
 
   const wallet = await ethers.getContractAt(
     "MultiSigWallet",
@@ -29,7 +29,7 @@ async function main() {
   // Vérifier la transaction avant exécution
   const transaction = await wallet.transactions(transactionId);
 
-  console.log("Compte :", alice.address);
+  console.log("Compte :", acc1.address);
   console.log("Confirmations :", transaction.confirmations.toString());
   console.log("Déjà exécutée :", transaction.executed);
 
@@ -70,7 +70,7 @@ async function main() {
   );
 
   console.log(
-    "Solde Charlie :",
+    "Solde acc3 :",
     ethers.formatUnits(receiverBalance, 18)
   );
 

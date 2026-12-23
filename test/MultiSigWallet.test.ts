@@ -7,7 +7,7 @@ describe("MultiSigWallet", function () {
 
     const { ethers } = await hre.network.create();
 
-    const [alice, bob, charlie, receiver, outsider] =
+    const [acc1, acc2, acc3, receiver, outsider] =
       await ethers.getSigners();
 
     // Deploy ERC-20 token
@@ -19,7 +19,7 @@ describe("MultiSigWallet", function () {
       "MultiSigWallet",
       [
         await token.getAddress(),
-        [alice.address, bob.address, charlie.address],
+        [acc1.address, acc2.address, acc3.address],
         2
       ]
     );
@@ -37,9 +37,9 @@ describe("MultiSigWallet", function () {
       ethers,
       token,
       wallet,
-      alice,
-      bob,
-      charlie,
+      acc1,
+      acc2,
+      acc3,
       receiver,
       outsider
     };
@@ -98,19 +98,19 @@ describe("MultiSigWallet", function () {
 
   it("Doit transférer 100 tokens après 2 confirmations", async function () {
 
-    const { wallet, token, bob, receiver, ethers } =
+    const { wallet, token, acc2, receiver, ethers } =
       await deployFixture();
 
     const amount = ethers.parseUnits("100", 18);
 
-    // Alice submits the transaction
+    // acc1 submits the transaction
     await wallet.submitTransaction(receiver.address, amount);
 
-    // Alice confirms
+    // acc1 confirms
     await wallet.confirmTransaction(0);
 
-    // Bob confirms
-    await wallet.connect(bob).confirmTransaction(0);
+    // acc2 confirms
+    await wallet.connect(acc2).confirmTransaction(0);
 
     // Execute transfer
     await wallet.executeTransaction(0);
@@ -168,7 +168,7 @@ describe("MultiSigWallet", function () {
 
   it("Doit empêcher une deuxième exécution", async function () {
 
-    const { wallet, bob, receiver, ethers } =
+    const { wallet, acc2, receiver, ethers } =
       await deployFixture();
 
     await wallet.submitTransaction(
@@ -177,7 +177,7 @@ describe("MultiSigWallet", function () {
     );
 
     await wallet.confirmTransaction(0);
-    await wallet.connect(bob).confirmTransaction(0);
+    await wallet.connect(acc2).confirmTransaction(0);
 
     await wallet.executeTransaction(0);
 
@@ -193,21 +193,21 @@ describe("MultiSigWallet", function () {
 
   it("Doit permettre de révoquer une confirmation", async function () {
 
-    const { wallet, bob, receiver, ethers } =
+    const { wallet, acc2, receiver, ethers } =
       await deployFixture();
 
     const amount = ethers.parseUnits("100", 18);
 
     await wallet.submitTransaction(receiver.address, amount);
 
-    // Alice confirms
+    // acc1 confirms
     await wallet.confirmTransaction(0);
 
-    // Bob confirms
-    await wallet.connect(bob).confirmTransaction(0);
+    // acc2 confirms
+    await wallet.connect(acc2).confirmTransaction(0);
 
-    // Bob revokes his confirmation
-    await wallet.connect(bob).revokeConfirmation(0);
+    // acc2 revokes his confirmation
+    await wallet.connect(acc2).revokeConfirmation(0);
 
     // Only one confirmation remains
     await expect(
@@ -229,7 +229,7 @@ describe("MultiSigWallet", function () {
 
     const { ethers } = await hre.network.create();
 
-    const [alice] = await ethers.getSigners();
+    const [acc1] = await ethers.getSigners();
 
     const token = await ethers.deployContract("Token42");
 
@@ -238,7 +238,7 @@ describe("MultiSigWallet", function () {
     await expect(
       ethers.deployContract("MultiSigWallet", [
         await token.getAddress(),
-        [alice.address, alice.address],
+        [acc1.address, acc1.address],
         2
       ])
     ).to.be.revertedWith("Duplicate owner");
@@ -251,7 +251,7 @@ describe("MultiSigWallet", function () {
 
   it("Doit refuser un transfert si le solde est insuffisant", async function () {
 
-    const { wallet, bob, receiver, ethers } =
+    const { wallet, acc2, receiver, ethers } =
       await deployFixture();
 
     // Wallet contains only 1000 tokens
@@ -260,7 +260,7 @@ describe("MultiSigWallet", function () {
     await wallet.submitTransaction(receiver.address, amount);
 
     await wallet.confirmTransaction(0);
-    await wallet.connect(bob).confirmTransaction(0);
+    await wallet.connect(acc2).confirmTransaction(0);
 
     // Transfer must fail
     await expect(
@@ -283,7 +283,7 @@ describe("MultiSigWallet", function () {
 
   it("Doit empêcher une révocation après exécution", async function () {
 
-    const { wallet, bob, receiver, ethers } =
+    const { wallet, acc2, receiver, ethers } =
       await deployFixture();
 
     const amount = ethers.parseUnits("100", 18);
@@ -291,7 +291,7 @@ describe("MultiSigWallet", function () {
     await wallet.submitTransaction(receiver.address, amount);
 
     await wallet.confirmTransaction(0);
-    await wallet.connect(bob).confirmTransaction(0);
+    await wallet.connect(acc2).confirmTransaction(0);
 
     await wallet.executeTransaction(0);
 

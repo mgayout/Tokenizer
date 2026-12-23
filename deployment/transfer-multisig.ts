@@ -4,7 +4,7 @@ async function main() {
   const { ethers } = await hre.network.create();
 
   // Comptes de notre blockchain locale
-  const [alice, bob, charlie, receiver] =
+  const [acc1, acc2, acc3, receiver] =
     await ethers.getSigners();
 
   // Adresses des contrats locaux
@@ -42,11 +42,11 @@ async function main() {
     )
   );
 
-  // 1. Alice propose le transfert
+  // 1. acc1 propose le transfert
   const transactionId = await wallet.getTransactionCount();
 
   await (
-    await wallet.connect(alice).submitTransaction(
+    await wallet.connect(acc1).submitTransaction(
       receiver.address,
       amount
     )
@@ -54,19 +54,19 @@ async function main() {
 
   console.log("\nTransaction proposée :", transactionId);
 
-  // 2. Alice confirme
+  // 2. acc1 confirme
   await (
-    await wallet.connect(alice).confirmTransaction(
+    await wallet.connect(acc1).confirmTransaction(
       transactionId
     )
   ).wait();
 
-  console.log("Alice a confirmé.");
+  console.log("acc1 a confirmé.");
 
   // 3. Vérifier qu'une confirmation ne suffit pas
   try {
     await (
-      await wallet.connect(alice).executeTransaction(
+      await wallet.connect(acc1).executeTransaction(
         transactionId
       )
     ).wait();
@@ -90,17 +90,17 @@ async function main() {
     );
   }
 
-  // 4. Bob confirme
+  // 4. acc2 confirme
   await (
-    await wallet.connect(bob).confirmTransaction(
+    await wallet.connect(acc2).confirmTransaction(
       transactionId
     )
   ).wait();
 
-  console.log("Bob a confirmé.");
+  console.log("acc2 a confirmé.");
 
-  // 5. Alice exécute le transfert
-  const tx = await wallet.connect(alice).executeTransaction(
+  // 5. acc1 exécute le transfert
+  const tx = await wallet.connect(acc1).executeTransaction(
     transactionId
   );
 
