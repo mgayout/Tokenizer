@@ -1,6 +1,6 @@
 # Deployment and Interaction Guide
 
-This guide covers **how to run the project**. For obtaining and setting variables, see [Environment configuration](env.md). For contract behavior, see [Multisig design](multisig.md).
+This guide covers **how to run the project**. For obtaining and setting variables, see [Environment configuration](environment-variables.md). For contract behavior, see [Multisig design](multisig.md).
 
 ## Local network
 
@@ -28,7 +28,7 @@ A local node restart resets its state. Do not assume addresses from a previous r
 
 ## Sepolia deployment
 
-**Prerequisite:** configure the evaluator's own RPC URL, funded testnet deployer and owners as described in [Environment configuration](env.md). Verify that the RPC chain ID is `11155111`.
+**Prerequisite:** configure the evaluator's own RPC URL, funded testnet deployer and owners as described in [Environment configuration](environment-variables.md). Verify that the RPC chain ID is `11155111`.
 
 1. Deploy a fresh token:
 

@@ -48,7 +48,7 @@ Local chain state is reset when the node restarts.
 
 A public Sepolia deployment is **optional for local tests** and requires the evaluator's own RPC endpoint, funded testnet account and wallet addresses. It consumes Sepolia test ETH.
 
-1. Follow [Environment configuration](documentation/env.md) to create `.env` and obtain the necessary values.
+1. Follow [Environment configuration](documentation/environment-variables.md) to create `.env` and obtain the necessary values.
 2. Follow [Deployment guide](documentation/deployment.md) to deploy your own token and multisig and to interact with them.
 3. Read [Multisig design](documentation/multisig.md) for the contract workflow and security limitations.
 

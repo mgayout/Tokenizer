@@ -37,4 +37,4 @@ Run `npx hardhat test` as shown in the [README](../README.md). The recorded suit
 - Owners send separate on-chain confirmations; this is not an off-chain signature aggregation protocol.
 - Educational and testnet-oriented, **not audited** for production custody.
 
-For account setup and deployment commands, use [Environment configuration](env.md) and [Deployment guide](deployment.md).
+For account setup and deployment commands, use [Environment configuration](environment-variables.md) and [Deployment guide](deployment.md).
