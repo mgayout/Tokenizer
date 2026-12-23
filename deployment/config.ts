@@ -1,46 +1,98 @@
 import "dotenv/config";
 import { getAddress } from "ethers";
 
-function requiredEnv(name: string): string {
-  const value = process.env[name];
+// ============================================================
+// ENVIRONMENT VARIABLES
+// ============================================================
+
+export function requiredEnv(name: string): string {
+  const value = process.env[name]?.trim();
 
   if (!value) {
-    throw new Error(`Missing environment variable: ${name}`);
+    throw new Error(
+      `Missing environment variable: ${name}`
+    );
   }
 
   return value;
 }
 
-function requiredAddress(name: string): string {
+// ============================================================
+// ETHEREUM ADDRESSES
+// ============================================================
+
+export function requiredAddress(name: string): string {
   const value = requiredEnv(name);
 
   try {
     return getAddress(value);
   } catch {
-    throw new Error(`Invalid Ethereum address: ${name}`);
+    throw new Error(
+      `Invalid Ethereum address in ${name}`
+    );
   }
 }
 
-export const sepoliaConfig = {
-  tokenAddress: requiredAddress("SEPOLIA_TOKEN_ADDRESS"),
+// ============================================================
+// NUMERIC CONFIGURATION
+// ============================================================
 
-  multisigAddress: requiredAddress("SEPOLIA_MULTISIG_ADDRESS"),
+export function requiredPositiveInteger(name: string): number {
+  const value = requiredEnv(name);
 
-  owners: [
+  if (!/^[0-9]+$/.test(value)) {
+    throw new Error(
+      `${name} must be a positive integer`
+    );
+  }
+
+  const number = Number(value);
+
+  if (!Number.isSafeInteger(number) || number <= 0) {
+    throw new Error(
+      `${name} must be a positive integer`
+    );
+  }
+
+  return number;
+}
+
+// ============================================================
+// MULTISIG OWNERS
+// ============================================================
+
+export function getMultisigOwners(): string[] {
+  const owners = [
     requiredAddress("MULTISIG_OWNER_1"),
     requiredAddress("MULTISIG_OWNER_2"),
     requiredAddress("MULTISIG_OWNER_3"),
-  ],
+  ];
 
-  receiverAddress: requiredAddress("MULTISIG_RECEIVER_ADDRESS"),
+  const uniqueOwners = new Set(
+    owners.map((address) => address.toLowerCase())
+  );
 
-  requiredConfirmations: Number(
-    requiredEnv("MULTISIG_REQUIRED_CONFIRMATIONS")
-  ),
-};
+  if (uniqueOwners.size !== owners.length) {
+    throw new Error(
+      "Multisig owners must have different addresses"
+    );
+  }
 
-export const localConfig = {
-  tokenAddress: requiredAddress("LOCAL_TOKEN_ADDRESS"),
+  return owners;
+}
 
-  multisigAddress: requiredAddress("LOCAL_MULTISIG_ADDRESS"),
-};
+export function getRequiredConfirmations(): number {
+  const confirmations = requiredPositiveInteger(
+    "MULTISIG_REQUIRED_CONFIRMATIONS"
+  );
+
+  const owners = getMultisigOwners();
+
+  if (confirmations > owners.length) {
+    throw new Error(
+      "Required confirmations exceed owner count"
+    );
+  }
+
+  return confirmations;
+}

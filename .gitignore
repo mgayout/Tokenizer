@@ -32,3 +32,9 @@
 
 # Snapshot cheatcodes output
 /snapshots
+
+# Generated local deployment data
+deployment/addresses.local.json
+
+# Generated sepolia deployment data
+deployment/addresses.sepolia.json

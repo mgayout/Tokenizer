@@ -1,80 +1,206 @@
-import { sepoliaConfig } from "./config.js";
 import hre from "hardhat";
+import { readFile } from "node:fs/promises";
+
+import { requiredEnv } from "./config.js";
+
+const DEPLOYMENT_FILE =
+  "deployment/addresses.sepolia.json";
 
 async function main() {
-  const { ethers } = await hre.network.create();
+  const { ethers, networkName } = await hre.network.create();
 
-  const walletAddress = sepoliaConfig.walletAddress;
-  const tokenAddress = sepoliaConfig.tokenAddress;
-  const receiverAddress = sepoliaConfig.receiverAddress;
+  // 1. Verify network
+  if (networkName !== "sepolia") {
+    throw new Error("This script must run on Sepolia");
+  }
 
-  const transactionId = 0;
+  // 2. Read deployed addresses
+  const content = await readFile(
+    DEPLOYMENT_FILE,
+    "utf-8"
+  );
 
-  const [acc1] = await ethers.getSigners();
+  const deployment = JSON.parse(content);
+
+  if (
+    deployment.network !== "sepolia" ||
+    !deployment.tokenAddress ||
+    !deployment.multisigAddress
+  ) {
+    throw new Error("Invalid Sepolia deployment file");
+  }
+
+  const tokenAddress = ethers.getAddress(
+    deployment.tokenAddress
+  );
+
+  const walletAddress = ethers.getAddress(
+    deployment.multisigAddress
+  );
+
+  // 3. Read proposal ID
+  const idString = requiredEnv(
+    "MULTISIG_TRANSACTION_ID"
+  );
+
+  if (!/^\d+$/.test(idString)) {
+    throw new Error(
+      "MULTISIG_TRANSACTION_ID must be a non-negative integer"
+    );
+  }
+
+  const transactionId = BigInt(idString);
+
+  // 4. Verify contracts exist
+  if (
+    (await ethers.provider.getCode(tokenAddress)) === "0x" ||
+    (await ethers.provider.getCode(walletAddress)) === "0x"
+  ) {
+    throw new Error("Contracts not found on Sepolia");
+  }
+
+  // 5. Connect to contracts
+  const token = await ethers.getContractAt(
+    "Token42",
+    tokenAddress
+  );
 
   const wallet = await ethers.getContractAt(
     "MultiSigWallet",
     walletAddress
   );
 
-  const token = await ethers.getContractAt(
-    "Token42",
-    tokenAddress
+  // Verify wallet token
+  if (
+    (await wallet.token()).toLowerCase() !==
+    tokenAddress.toLowerCase()
+  ) {
+    throw new Error("Multisig token mismatch");
+  }
+
+  // 6. Verify proposal exists
+  const transactionCount =
+    await wallet.getTransactionCount();
+
+  if (transactionId >= transactionCount) {
+    throw new Error("Proposal does not exist");
+  }
+
+  // 7. Read proposal
+  const transaction = await wallet.transactions(
+    transactionId
   );
 
-  // Vérifier la transaction avant exécution
-  const transaction = await wallet.transactions(transactionId);
-
-  console.log("Compte :", acc1.address);
-  console.log("Confirmations :", transaction.confirmations.toString());
-  console.log("Déjà exécutée :", transaction.executed);
-
   if (transaction.executed) {
-    throw new Error("Transaction déjà exécutée");
+    throw new Error("Proposal already executed");
   }
 
-  if (transaction.confirmations < 2n) {
-    throw new Error("Confirmations insuffisantes");
-  }
-
-  const expectedAmount = ethers.parseUnits("100", 18);
+  const requiredConfirmations =
+    await wallet.requiredConfirmations();
 
   if (
-    transaction.to.toLowerCase() !== receiverAddress.toLowerCase() ||
-    transaction.amount !== expectedAmount
+    transaction.confirmations < requiredConfirmations
   ) {
-    throw new Error("Destinataire ou montant inattendu");
+    throw new Error(
+      "Not enough confirmations to execute proposal"
+    );
   }
 
-  // Exécuter le transfert
-  const tx = await wallet.executeTransaction(transactionId);
+  // 8. Verify executor
+  const [executor] = await ethers.getSigners();
+
+  if (!(await wallet.isOwner(executor.address))) {
+    throw new Error(
+      "The configured account is not a multisig owner"
+    );
+  }
+
+  // 9. Read balances before execution
+  const walletBalanceBefore = await wallet.getBalance();
+
+  const receiverBalanceBefore = await token.balanceOf(
+    transaction.to
+  );
+
+  if (walletBalanceBefore < transaction.amount) {
+    throw new Error("Insufficient multisig balance");
+  }
+
+  const decimals = await token.decimals();
+
+  console.log("=== PROPOSAL ===");
+  console.log("Network :", networkName);
+  console.log("Multisig :", walletAddress);
+  console.log("Executor :", executor.address);
+  console.log("Proposal ID :", transactionId.toString());
+  console.log("Recipient :", transaction.to);
+
+  console.log(
+    "Amount :",
+    ethers.formatUnits(transaction.amount, decimals)
+  );
+
+  console.log(
+    "Confirmations :",
+    transaction.confirmations.toString(),
+    "/",
+    requiredConfirmations.toString()
+  );
+
+  console.log("Executed :", transaction.executed);
+
+  // 10. Execute proposal
+  const tx = await wallet.executeTransaction(
+    transactionId
+  );
 
   await tx.wait();
 
-  console.log("Transaction exécutée :", tx.hash);
+  console.log("\nExecution transaction :", tx.hash);
 
-  // Vérifier les résultats
-  const walletBalance = await wallet.getBalance();
-
-  const receiverBalance = await token.balanceOf(receiverAddress);
-
-  const updatedTransaction = await wallet.transactions(transactionId);
-
-  console.log(
-    "Solde MultiSig :",
-    ethers.formatUnits(walletBalance, 18)
+  // 11. Verify final state
+  const updatedTransaction = await wallet.transactions(
+    transactionId
   );
 
-  console.log(
-    "Solde acc3 :",
-    ethers.formatUnits(receiverBalance, 18)
-  );
+  const walletBalanceAfter = await wallet.getBalance();
 
-  console.log("Exécutée :", updatedTransaction.executed);
+  const receiverBalanceAfter = await token.balanceOf(
+    transaction.to
+  );
 
   if (!updatedTransaction.executed) {
-    throw new Error("La transaction n'est pas marquée comme exécutée");
+    throw new Error(
+      "Proposal was not marked as executed"
+    );
   }
+
+  if (
+    walletBalanceAfter !==
+      walletBalanceBefore - transaction.amount ||
+    receiverBalanceAfter !==
+      receiverBalanceBefore + transaction.amount
+  ) {
+    throw new Error(
+      "Token balance verification failed"
+    );
+  }
+
+  console.log("\n=== RESULT ===");
+
+  console.log(
+    "Multisig balance :",
+    ethers.formatUnits(walletBalanceAfter, decimals)
+  );
+
+  console.log(
+    "Recipient balance :",
+    ethers.formatUnits(receiverBalanceAfter, decimals)
+  );
+
+  console.log("Executed :", updatedTransaction.executed);
+
+  console.log("\nMultisig transfer successful!");
 }
 
 main().catch((error) => {

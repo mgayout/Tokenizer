@@ -1,59 +1,342 @@
 # Environment Configuration
 
-This is the **single reference** for where to obtain all environment variables. No personal account, deployed contract address, API credential or historical transaction is required.
+This document is the single reference for configuring environment variables in Tokenizer.
 
-## Create `.env`
+The project supports two environments:
 
-At the repository root:
+- **Local Hardhat network:** no external wallet, RPC provider or private key required.
+- **Ethereum Sepolia:** requires a testnet RPC endpoint, a funded account and multisignature wallet configuration.
+
+Contract addresses are automatically generated and stored in deployment files.
+
+No personal account or previously deployed contract address is required to reproduce the project.
+
+## 1. Create the Environment File
+
+From the repository root:
 
 ```bash
 cp .env.example .env
 ```
 
-Fill the values needed for the task. Keep `.env` ignored by Git. Never publish private keys, recovery phrases, full authenticated RPC URLs or API keys.
+Edit `.env` and configure the variables required for your intended workflow.
 
-## Variables and sources
+The `.env` file is excluded from Git.
 
-| Variable | Where to get it | When |
+Never commit:
+
+- Private keys
+- Recovery phrases
+- Authenticated RPC URLs
+- API credentials
+
+The `.env.example` file must contain placeholders or safe example values only.
+
+## 2. Local Environment
+
+The local demonstration does not require any environment variables.
+
+Start a local blockchain:
+
+```bash
+make node
+```
+
+In another terminal:
+
+```bash
+make local-multisig
+make local-transfer
+```
+
+The deployment script automatically creates:
+
+```text
+deployment/addresses.local.json
+```
+
+Example:
+
+```json
+{
+  "network": "localhost",
+  "tokenAddress": "0x...",
+  "multisigAddress": "0x..."
+}
+```
+
+The transfer script automatically reads these addresses.
+
+There is no need to configure:
+
+- `LOCAL_TOKEN_ADDRESS`
+- `LOCAL_MULTISIG_ADDRESS`
+
+These legacy variables are no longer required for the automated local multisignature demonstration.
+
+## 3. Sepolia Environment Variables
+
+Sepolia requires configuration before sending transactions.
+
+### Network and Account
+
+| Variable | Description | Required |
 | --- | --- | --- |
-| `SEPOLIA_RPC_URL` | Create an Ethereum **Sepolia** RPC endpoint in [Alchemy](https://dashboard.alchemy.com/) or another provider | Before testnet use |
-| `SEPOLIA_PRIVATE_KEY` | Export the private key of a **dedicated test-only** deployer account from MetaMask | Before signed testnet transactions |
-| `ETHERSCAN_API_KEY` | Create an API key in [Etherscan](https://etherscan.io/myapikey) | Before source verification |
-| `MULTISIG_OWNER_1` | Public address of owner account 1 from MetaMask | Before multisig deployment |
-| `MULTISIG_OWNER_2` | Public address of owner account 2 from MetaMask | Before multisig deployment |
-| `MULTISIG_OWNER_3` | Public address of owner account 3 from MetaMask | Before multisig deployment |
-| `MULTISIG_REQUIRED_CONFIRMATIONS` | Choose an integer from 1 to the number of distinct owners (e.g. `2` for 2-of-3) | Before multisig deployment |
-| `SEPOLIA_TOKEN_ADDRESS` | Address printed by **your own** token deployment | After token deployment |
-| `SEPOLIA_MULTISIG_ADDRESS` | Address printed by **your own** wallet deployment | After multisig deployment |
-| `MULTISIG_RECEIVER_ADDRESS` | Public address of the intended recipient from a wallet | Before proposing a transfer |
-| `LOCAL_TOKEN_ADDRESS` | Address printed by the current local token deployment | After local deployment |
-| `LOCAL_MULTISIG_ADDRESS` | Address printed by the current local wallet deployment | After local deployment |
+| `SEPOLIA_RPC_URL` | Ethereum Sepolia RPC endpoint | Yes |
+| `SEPOLIA_PRIVATE_KEY` | Private key of a dedicated testnet account | Yes |
+| `ETHERSCAN_API_KEY` | Etherscan API key for contract verification | Only for verification |
 
-## Obtain the three external credentials
+### Multisignature Owners
 
-**Sepolia RPC:** In Alchemy, create or select an Ethereum application on **Sepolia** and copy its HTTPS RPC endpoint. The Sepolia chain ID is `11155111`; Ethereum Mainnet is `1`. An endpoint starting with `eth-mainnet` is not suitable.
+| Variable | Description | Required |
+| --- | --- | --- |
+| `MULTISIG_OWNER_1` | Public Ethereum address of the first owner | Yes |
+| `MULTISIG_OWNER_2` | Public Ethereum address of the second owner | Yes |
+| `MULTISIG_OWNER_3` | Public Ethereum address of the third owner | Yes |
+| `MULTISIG_REQUIRED_CONFIRMATIONS` | Number of approvals required to execute a transfer | Yes |
 
-**Private key:** In MetaMask, create a dedicated test-only account, open its account details and use the option to reveal/export that account's private key. Store it only in local `.env` or a secure Hardhat keystore. A public address is **not** a private key. Fund the deployer public address with Sepolia test ETH for gas. Never use default Hardhat development keys on Sepolia.
+For the standard demonstration:
 
-**Etherscan API key:** Sign in to Etherscan's API dashboard, create a key and store it locally. This is needed for verification, not for local unit tests.
+```dotenv
+MULTISIG_REQUIRED_CONFIRMATIONS=2
+```
 
-## Owners and recipient
+The three owner addresses must be distinct.
 
-Create or select three distinct test accounts. Copy their **public addresses** to `MULTISIG_OWNER_1`, `_2`, `_3`; set the approval threshold. An owner who sends an on-chain confirmation must have Sepolia ETH for gas. Use any valid intended recipient address for `MULTISIG_RECEIVER_ADDRESS`.
+The required confirmation threshold must be valid for the number of owners.
 
-## Addresses generated by deployment
+For a 2-of-3 multisig, two different owners must confirm a proposal before execution.
 
-Do **not** fill deployed contract addresses with someone else's values. Run the deployments described in [Deployment guide](deployment.md), then copy the newly printed addresses to the matching Sepolia or local variables. Local addresses refer only to the current Hardhat node state.
+### Funding Configuration
 
+| Variable | Description | Example |
+| --- | --- | --- |
+| `MULTISIG_FUND_AMOUNT` | Number of tokens transferred to the multisig | `1000` |
 
-## Order of setup
+Example:
 
-1. Local compile and tests need no public-network secrets.
-2. Configure RPC and deployer key; obtain Sepolia ETH.
-3. Configure owners and approval threshold.
-4. Deploy token, then record its address.
-5. Deploy wallet, then record its address.
-6. Configure recipient and use independent owner confirmations.
-7. Obtain an Etherscan API key if verifying source.
+```dotenv
+MULTISIG_FUND_AMOUNT=1000
+```
 
-**Important:** the TypeScript scripts must actually read these variables. Documentation does not automatically remove hard-coded addresses or fixed proposal IDs from scripts.
+This amount is expressed in tokens, not wei.
+
+The funding script automatically reads the token's decimal precision.
+
+Running the funding command multiple times performs multiple transfers.
+
+### Transfer Configuration
+
+| Variable | Description | Example |
+| --- | --- | --- |
+| `MULTISIG_RECEIVER_ADDRESS` | Public address of the token recipient | `0x...` |
+| `MULTISIG_TRANSFER_AMOUNT` | Number of tokens to transfer | `100` |
+| `MULTISIG_TRANSACTION_ID` | ID of the proposal to execute | `0` |
+
+Example:
+
+```dotenv
+MULTISIG_RECEIVER_ADDRESS=
+MULTISIG_TRANSFER_AMOUNT=100
+MULTISIG_TRANSACTION_ID=
+```
+
+The recipient address must be a valid Ethereum address.
+
+The transfer amount must be positive.
+
+The transaction ID must be a non-negative integer corresponding to an existing proposal.
+
+The proposal script displays the ID after creating the proposal.
+
+A second owner must independently confirm the proposal before execution.
+
+## 4. Complete Environment Example
+
+A typical `.env.example` configuration is:
+
+```dotenv
+# Sepolia network
+SEPOLIA_RPC_URL=
+SEPOLIA_PRIVATE_KEY=
+
+# Contract verification
+ETHERSCAN_API_KEY=
+
+# Multisig owners
+MULTISIG_OWNER_1=
+MULTISIG_OWNER_2=
+MULTISIG_OWNER_3=
+
+# Multisig threshold
+MULTISIG_REQUIRED_CONFIRMATIONS=2
+
+# Funding
+MULTISIG_FUND_AMOUNT=1000
+
+# Transfer
+MULTISIG_RECEIVER_ADDRESS=
+MULTISIG_TRANSFER_AMOUNT=100
+
+# Proposal execution
+MULTISIG_TRANSACTION_ID=
+```
+
+Only configure the variables required for the operation you intend to perform.
+
+Never place real private keys in `.env.example`.
+
+## 5. Obtaining Sepolia Credentials
+
+### Sepolia RPC Endpoint
+
+Create an Ethereum Sepolia RPC endpoint using a provider such as Alchemy.
+
+The Sepolia chain ID is:
+
+```text
+11155111
+```
+
+Ethereum Mainnet uses chain ID `1`.
+
+Always verify that the configured RPC endpoint points to Sepolia.
+
+### Testnet Private Key
+
+Create a dedicated test account using a wallet such as MetaMask.
+
+Export the private key of this test-only account and store it securely in `.env`.
+
+Never use an account holding real funds.
+
+The deployer must have enough Sepolia test ETH to pay deployment and transaction fees.
+
+### Etherscan API Key
+
+Create an API key through Etherscan.
+
+Store it in:
+
+```dotenv
+ETHERSCAN_API_KEY=
+```
+
+This key is used for contract source verification.
+
+It is not required for local tests.
+
+## 6. Automatically Generated Contract Addresses
+
+The deployment scripts generate two files.
+
+### Local Deployment
+
+```text
+deployment/addresses.local.json
+```
+
+This file contains:
+
+```json
+{
+  "network": "localhost",
+  "tokenAddress": "0x...",
+  "multisigAddress": "0x..."
+}
+```
+
+### Sepolia Deployment
+
+```text
+deployment/addresses.sepolia.json
+```
+
+After deploying the token:
+
+```json
+{
+  "network": "sepolia",
+  "tokenAddress": "0x..."
+}
+```
+
+After deploying the multisig:
+
+```json
+{
+  "network": "sepolia",
+  "tokenAddress": "0x...",
+  "multisigAddress": "0x..."
+}
+```
+
+These files are automatically generated and excluded from Git.
+
+They contain public contract addresses, not private keys.
+
+The deployment scripts use these files instead of requiring the evaluator to manually copy contract addresses into `.env`.
+
+Keep the Sepolia deployment file as a record of the contracts deployed during your evaluation.
+
+## 7. Legacy Address Variables
+
+Earlier versions of Tokenizer used the following environment variables:
+
+```dotenv
+LOCAL_TOKEN_ADDRESS=
+LOCAL_MULTISIG_ADDRESS=
+
+SEPOLIA_TOKEN_ADDRESS=
+SEPOLIA_MULTISIG_ADDRESS=
+```
+
+The automated local multisignature and Sepolia deployment workflows now use generated JSON files instead.
+
+These legacy variables are not required for those workflows.
+
+Before removing them from an existing configuration, verify that no other custom scripts depend on them.
+
+## 8. Recommended Setup Order
+
+### Local
+
+1. Install dependencies.
+2. Compile contracts.
+3. Run automated tests.
+4. Start the local Hardhat node.
+5. Deploy the token and multisig.
+6. Execute the local multisignature demonstration.
+
+No `.env` configuration is required.
+
+### Sepolia
+
+1. Create `.env` from `.env.example`.
+2. Configure the Sepolia RPC endpoint and deployer account.
+3. Fund the deployer with Sepolia test ETH.
+4. Configure three distinct multisig owners.
+5. Configure the required confirmation threshold.
+6. Deploy the token.
+7. Deploy the multisig.
+8. Configure and execute the funding operation.
+9. Configure the recipient and transfer amount.
+10. Create a transfer proposal.
+11. Obtain an independent second-owner confirmation.
+12. Configure the proposal ID.
+13. Execute the confirmed proposal.
+
+For the complete procedure, see [Deployment and Interaction Guide](deployment.md).
+
+## 9. Security Notes
+
+- Never commit `.env`.
+- Never publish private keys or recovery phrases.
+- Never use default Hardhat development private keys on Sepolia.
+- Use dedicated testnet accounts.
+- Verify all recipient addresses before submitting transactions.
+- Review transfer amounts before sending tokens.
+- Keep records of public-network deployments.
+- Do not reuse historical deployment addresses when evaluating a fresh deployment.
+
+The project is educational and is not intended for production custody of digital assets.

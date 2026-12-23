@@ -1,61 +1,82 @@
 # Tokenizer
 
-Tokenizer is an educational Ethereum project featuring an ERC-20 token and a multisignature wallet bonus. The wallet requires approvals from distinct owners before transferring tokens it holds.
+Tokenizer is an educational Ethereum project developed for the 42 curriculum.
 
-## Project layout
+It implements an ERC-20 token using Solidity and OpenZeppelin, with a multisignature wallet as an additional feature. The wallet requires approval from multiple distinct owners before transferring tokens it holds.
 
-- `code/Token42.sol`: ERC-20 implementation using OpenZeppelin.
-- `code/MultiSigWallet.sol`: proposal, approval, revocation and execution logic.
-- `test/`: automated token and multisig tests.
-- `deployment/`: scripts for local and Sepolia deployments and interactions.
-- `documentation/`: focused guides listed below.
+## Why Ethereum?
 
-## Quick start (local, no wallet required)
+Ethereum was chosen because it supports programmable smart contracts, the widely adopted ERC-20 fungible-token standard, and mature Solidity tooling. Its Sepolia testnet allows the contracts to be deployed and demonstrated publicly using test ETH rather than real funds. The trade-off is that on-chain transactions require gas and the contracts must be treated as security-sensitive code.
 
-Requirements: Node.js compatible with Hardhat 3, npm and Git.
+For the reasoning behind the token design, tooling, supply and multisignature architecture, see [Technical Choices](documentation/technical-choices.md).
+
+## Technology
+
+- Ethereum and Sepolia testnet
+- Solidity 0.8.39
+- OpenZeppelin ERC-20 and SafeERC20
+- Hardhat 3
+- TypeScript and Ethers.js
+
+## Project Structure
+
+- `code/`: Solidity smart contracts.
+- `test/`: automated contract tests.
+- `deployment/`: deployment and interaction scripts.
+- `documentation/`: configuration, deployment, design and technical decisions.
+- `Makefile`: commands for installation, testing and deployment.
+
+## Quick Start
+
+Requirements: Node.js compatible with Hardhat 3, npm, Git and GNU Make.
 
 ```bash
-git clone <YOUR_REPOSITORY_URL>
 cd Tokenizer
-npm ci
-npx hardhat compile
-npx hardhat test
+make install
+make compile
+make test
 ```
 
-The last recorded run passed 14 tests (3 ERC-20, 11 multisig). Re-run them on your own checkout.
+The project includes 14 automated tests: 3 for the ERC-20 token and 11 for the multisignature wallet.
 
-To demonstrate a persistent local blockchain, start a node in one terminal:
+## Local Demonstration
+
+No external wallet, RPC provider or private key is required.
+
+In terminal 1:
 
 ```bash
-npx hardhat node
+make node
 ```
 
-In another terminal:
+Keep this terminal running. In terminal 2:
 
 ```bash
-npx hardhat run deployment/deploy-multisig.ts --network localhost
+make local-multisig
+make local-transfer
 ```
 
-Then configure the interaction script with the **addresses printed by this deployment** and run:
+`make local-multisig` deploys a fresh token and a 2-of-3 multisignature wallet, funds it with 1,000 tokens, and records their addresses in `deployment/addresses.local.json`. `make local-transfer` proposes a transfer of 100 tokens, confirms it with one owner, checks that execution is blocked, obtains a second confirmation, executes the transfer, and verifies the balances (900 tokens remaining in the wallet and 100 received).
 
-```bash
-npx hardhat run deployment/transfer-multisig.ts --network localhost
-```
+No manual contract address configuration is required. Restarting the local node resets its state, so deploy again before repeating the demonstration.
 
-Local chain state is reset when the node restarts.
+## Sepolia Testnet
 
-## Public testnet
+Public testnet deployment requires a Sepolia RPC endpoint, a funded test-only account, three distinct multisig owners, and the relevant `.env` values. The scripts record new contract addresses in `deployment/addresses.sepolia.json`, which is excluded from Git. Sepolia transactions consume test ETH.
 
-A public Sepolia deployment is **optional for local tests** and requires the evaluator's own RPC endpoint, funded testnet account and wallet addresses. It consumes Sepolia test ETH.
+The updated Sepolia scripts pass TypeScript validation, but the complete refactored workflow has not yet been tested end-to-end. Review configuration, network and amounts before sending transactions.
 
-1. Follow [Environment configuration](documentation/environment-variables.md) to create `.env` and obtain the necessary values.
-2. Follow [Deployment guide](documentation/deployment.md) to deploy your own token and multisig and to interact with them.
-3. Read [Multisig design](documentation/multisig.md) for the contract workflow and security limitations.
+## Documentation
 
-**Do not run testnet scripts before checking them for hard-coded historical addresses, amounts or proposal IDs.** The documentation is generic; the scripts must also be refactored to use each evaluator's own configuration.
+- [Technical choices](documentation/technical-choices.md)
+- [Environment variables](documentation/environment-variables.md)
+- [Deployment and interaction](documentation/deployment.md)
+- [Multisignature design](documentation/multisig.md)
+- [Public deployment record](documentation/public-deployment.md)
 
 ## Security
 
 - Never commit `.env`, private keys, recovery phrases or API credentials.
-- Never use publicly known Hardhat development private keys on a public network.
-- The implementation is for education and has **not been audited** for production custody.
+- Never use publicly known Hardhat development keys on public networks.
+- Generated deployment address files are excluded from Git.
+- This is an educational implementation and has not been independently audited for production custody.

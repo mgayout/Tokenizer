@@ -1,18 +1,36 @@
-import { sepoliaConfig } from "./config.js";
 import hre from "hardhat";
+import { readFile } from "node:fs/promises";
 
 async function main() {
-  const { ethers } = await hre.network.create();
+  const { ethers, networkName } = await hre.network.create();
 
-  // Comptes de notre blockchain locale
-  const [acc1, acc2, acc3, receiver] =
+  if (networkName !== "localhost") {
+    throw new Error(
+      "This script must only run on localhost"
+    );
+  }
+
+  // 1. Read deployment addresses
+  const content = await readFile(
+    "deployment/addresses.local.json",
+    "utf-8"
+  );
+
+  const deployment = JSON.parse(content);
+
+  const tokenAddress = ethers.getAddress(
+    deployment.tokenAddress
+  );
+
+  const walletAddress = ethers.getAddress(
+    deployment.multisigAddress
+  );
+
+  // 2. Get local accounts
+  const [acc1, acc2, , receiver] =
     await ethers.getSigners();
 
-  // Adresses des contrats locaux
-  const tokenAddress = sepoliaConfig.tokenAddress;
-  const walletAddress = sepoliaConfig.walletAddress;
-
-  // Connexion aux contrats existants
+  // 3. Connect to deployed contracts
   const token = await ethers.getContractAt(
     "Token42",
     tokenAddress
@@ -23,24 +41,36 @@ async function main() {
     walletAddress
   );
 
+  // Check contracts exist on the running node
+  if (
+    (await ethers.provider.getCode(tokenAddress)) === "0x" ||
+    (await ethers.provider.getCode(walletAddress)) === "0x"
+  ) {
+    throw new Error(
+      "Contracts not found. Run make local-multisig first."
+    );
+  }
+
   const amount = ethers.parseUnits("100", 18);
 
-  console.log("=== AVANT TRANSFERT ===");
+  const walletBalanceBefore = await wallet.getBalance();
+  const receiverBalanceBefore = await token.balanceOf(
+    receiver.address
+  );
+
+  console.log("=== BEFORE TRANSFER ===");
 
   console.log(
     "MultiSig :",
-    ethers.formatUnits(await wallet.getBalance(), 18)
+    ethers.formatUnits(walletBalanceBefore, 18)
   );
 
   console.log(
     "Receiver :",
-    ethers.formatUnits(
-      await token.balanceOf(receiver.address),
-      18
-    )
+    ethers.formatUnits(receiverBalanceBefore, 18)
   );
 
-  // 1. acc1 propose le transfert
+  // 4. Submit transaction
   const transactionId = await wallet.getTransactionCount();
 
   await (
@@ -50,83 +80,84 @@ async function main() {
     )
   ).wait();
 
-  console.log("\nTransaction proposée :", transactionId);
+  console.log(
+    "\nTransaction proposed :",
+    transactionId.toString()
+  );
 
-  // 2. acc1 confirme
+  // 5. First confirmation
   await (
     await wallet.connect(acc1).confirmTransaction(
       transactionId
     )
   ).wait();
 
-  console.log("acc1 a confirmé.");
+  console.log("Account 1 confirmed.");
 
-  // 3. Vérifier qu'une confirmation ne suffit pas
+  // 6. Check one confirmation is insufficient
+  let blocked = false;
+
   try {
-    await (
-      await wallet.connect(acc1).executeTransaction(
-        transactionId
-      )
-    ).wait();
+    const tx = await wallet.connect(acc1)
+      .executeTransaction(transactionId);
 
-    throw new Error(
-      "ERREUR : transfert exécuté avec une seule confirmation"
-    );
-
+    await tx.wait();
   } catch (error) {
-    if (
-      error instanceof Error &&
-      error.message.includes(
-        "ERREUR : transfert exécuté"
-      )
-    ) {
+    const message = String(error);
+
+    if (message.includes("Not enough confirmations")) {
+      blocked = true;
+    } else {
       throw error;
     }
+  }
 
-    console.log(
-      "Transfert bloqué : une seule confirmation."
+  if (!blocked) {
+    throw new Error(
+      "Security check failed: execution was not rejected."
     );
   }
 
-  // 4. acc2 confirme
+  console.log("Transfer blocked with one confirmation.");
+
+  // 7. Second confirmation
   await (
     await wallet.connect(acc2).confirmTransaction(
       transactionId
     )
   ).wait();
 
-  console.log("acc2 a confirmé.");
+  console.log("Account 2 confirmed.");
 
-  // 5. acc1 exécute le transfert
-  const tx = await wallet.connect(acc1).executeTransaction(
-    transactionId
-  );
+  // 8. Execute transaction
+  const tx = await wallet.connect(acc1)
+    .executeTransaction(transactionId);
 
   await tx.wait();
 
-  console.log("\nTransaction exécutée :", tx.hash);
+  console.log("\nTransaction executed :", tx.hash);
 
-  // 6. Vérifier les soldes
-  console.log("\n=== APRÈS TRANSFERT ===");
+  // 9. Verify balances
+  const walletBalanceAfter = await wallet.getBalance();
 
-  const walletBalance = await wallet.getBalance();
-
-  const receiverBalance = await token.balanceOf(
+  const receiverBalanceAfter = await token.balanceOf(
     receiver.address
-  );
-
-  console.log(
-    "MultiSig :",
-    ethers.formatUnits(walletBalance, 18)
-  );
-
-  console.log(
-    "Receiver :",
-    ethers.formatUnits(receiverBalance, 18)
   );
 
   const transaction = await wallet.transactions(
     transactionId
+  );
+
+  console.log("\n=== AFTER TRANSFER ===");
+
+  console.log(
+    "MultiSig :",
+    ethers.formatUnits(walletBalanceAfter, 18)
+  );
+
+  console.log(
+    "Receiver :",
+    ethers.formatUnits(receiverBalanceAfter, 18)
   );
 
   console.log(
@@ -134,17 +165,21 @@ async function main() {
     transaction.confirmations.toString()
   );
 
-  console.log("Exécutée :", transaction.executed);
+  console.log("Executed :", transaction.executed);
 
+  // Verify balance changes instead of fixed final balances
   if (
-    walletBalance !== ethers.parseUnits("900", 18) ||
-    receiverBalance !== amount ||
-    !transaction.executed
+    walletBalanceAfter !== walletBalanceBefore - amount ||
+    receiverBalanceAfter !== receiverBalanceBefore + amount ||
+    !transaction.executed ||
+    transaction.confirmations < 2n
   ) {
-    throw new Error("Vérification finale échouée");
+    throw new Error(
+      "Final multisig verification failed"
+    );
   }
 
-  console.log("\n✅ Transfert multisignature réussi !");
+  console.log("\nMultisig transfer successful!");
 }
 
 main().catch((error) => {

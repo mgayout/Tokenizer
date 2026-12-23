@@ -3,7 +3,7 @@
 # Public-network commands submit real Sepolia TESTNET transactions.
 
 .DEFAULT_GOAL := help
-.PHONY: help install compile test clean audit node local-token local-multisig local-transfer \
+.PHONY: help install compile test clean audit node local-multisig local-transfer \
         sepolia-balance sepolia-token sepolia-multisig sepolia-fund \
         sepolia-propose sepolia-execute sepolia-verify-token sepolia-verify-multisig
 
@@ -21,7 +21,6 @@ help:
 	@echo "  make clean                    Clear Hardhat cache/artifacts"
 	@echo "  make audit                    Review dependency advisories"
 	@echo "  make node                     Start persistent local chain (keep terminal open)"
-	@echo "  make local-token              Deploy ERC-20 token on local chain"
 	@echo "  make local-multisig           Deploy fresh token + multisig and fund it locally"
 	@echo "  make local-transfer           Run local multisig transfer demo"
 	@echo "  make sepolia-balance          Read deployer test ETH balance"
@@ -52,9 +51,6 @@ audit:
 
 node:
 	npx hardhat node
-
-local-token:
-	npx hardhat run deployment/deploy.ts --network localhost
 
 local-multisig:
 	npx hardhat run deployment/deploy-multisig.ts --network localhost
